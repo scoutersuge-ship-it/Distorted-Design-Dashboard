@@ -1,0 +1,362 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  Cpu, 
+  Palette, 
+  Layers, 
+  Type, 
+  Monitor, 
+  ShieldCheck, 
+  Glasses, 
+  MousePointer2, 
+  Sparkles,
+  ArrowRight,
+  TrendingUp,
+  Box,
+  Globe,
+  Zap,
+  LayoutTemplate,
+  Scissors
+} from 'lucide-react';
+
+// --- Utility: Noise Texture & Global Styles ---
+const GlobalStyles = () => (
+  <style dangerouslySetInnerHTML={{__html: `
+    .bg-noise {
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.08'/%3E%3C/svg%3E");
+    }
+    .clip-tear-1 { clip-path: polygon(0 0, 100% 0, 100% 92%, 98% 100%, 5% 98%, 0 100%); }
+    .clip-tear-2 { clip-path: polygon(2% 0, 98% 2%, 100% 100%, 0 98%); }
+    .clip-jagged { clip-path: polygon(0 0, 100% 0, 100% 85%, 95% 90%, 90% 85%, 85% 90%, 80% 85%, 75% 90%, 70% 85%, 65% 90%, 60% 85%, 55% 90%, 50% 85%, 45% 90%, 40% 85%, 35% 90%, 30% 85%, 25% 90%, 20% 85%, 15% 90%, 10% 85%, 5% 90%, 0 85%); }
+    .font-stretch { transform: scaleY(1.2); }
+  `}} />
+);
+
+// --- Component: Simulated Tape ---
+const Tape = ({ className, rotation = "rotate-3" }) => (
+  <div className={`absolute -top-3 left-1/2 -translate-x-1/2 w-24 h-8 bg-yellow-200/80 backdrop-blur-sm shadow-sm z-20 ${rotation} opacity-90`} 
+       style={{ clipPath: 'polygon(5% 0%, 95% 0%, 100% 5%, 100% 95%, 95% 100%, 5% 100%, 0% 95%, 0% 5%)' }}>
+    <div className="w-full h-full bg-white/20 opacity-50" />
+  </div>
+);
+
+// --- Component: Torn Paper Container ---
+const TornPaper = ({ children, className = "", color = "bg-white", rotate = "rotate-0", hoverEffect = true }) => {
+  return (
+    <div className={`relative group ${rotate} transition-transform duration-200 ${hoverEffect ? 'hover:scale-[1.02] hover:-rotate-1' : ''} ${className}`}>
+      <div className={`relative z-10 ${color} p-8 border-2 border-black filter drop-shadow-[8px_8px_0px_rgba(0,0,0,1)] transition-all duration-200 ${hoverEffect ? 'group-hover:drop-shadow-[12px_12px_0px_rgba(0,0,0,1)] group-hover:-translate-y-1 group-hover:-translate-x-1' : ''}`}>
+        {children}
+      </div>
+    </div>
+  );
+};
+
+const SkillRow = ({ label, oldSkill, newSkill, icon: Icon, index }) => {
+  const isEven = index % 2 === 0;
+  
+  return (
+    <div className="relative mb-8 group perspective-1000">
+      {/* Background Strip */}
+      <div className={`absolute inset-0 bg-black transform translate-y-2 translate-x-2 ${isEven ? 'rotate-1' : '-rotate-1'} transition-transform group-hover:translate-x-4 group-hover:translate-y-4`} />
+      
+      <div className={`relative flex flex-col md:flex-row items-stretch border-2 border-black bg-white transition-transform duration-200 group-hover:-translate-y-1 group-hover:-translate-x-1`}>
+        
+        {/* Label Section */}
+        <div className="bg-black text-white p-4 flex items-center justify-center min-w-[140px] border-b-2 md:border-b-0 md:border-r-2 border-black">
+          <div className="flex flex-col items-center gap-2">
+            <Icon size={24} className="stroke-[3]" />
+            <span className="font-mono text-xs uppercase tracking-widest font-bold text-center">{label}</span>
+          </div>
+        </div>
+
+        {/* Content Section */}
+        <div className="flex-1 flex flex-col md:flex-row items-center p-4 gap-4 bg-neutral-100 relative overflow-hidden">
+          {/* Distorted Background Text */}
+          <div className="absolute top-0 left-0 text-[100px] leading-none font-black text-neutral-200 select-none pointer-events-none opacity-40 mix-blend-multiply truncate w-full z-0 font-stretch">
+            {label.toUpperCase()}
+          </div>
+
+          <div className="flex-1 z-10 text-center md:text-left">
+            <div className="text-xs font-bold bg-neutral-300 inline-block px-1 mb-1 transform -rotate-2 text-neutral-600">WAS:</div>
+            <div className="text-lg font-mono font-bold text-neutral-500 line-through decoration-red-500 decoration-4">{oldSkill}</div>
+          </div>
+
+          <div className="z-10 transform md:rotate-90">
+             <ArrowRight size={32} className="text-black stroke-[4]" />
+          </div>
+
+          <div className="flex-1 z-10 text-center md:text-right">
+             <div className="text-xs font-bold bg-green-400 inline-block px-1 mb-1 transform rotate-2 text-black border border-black shadow-[2px_2px_0px_#000]">NOW:</div>
+            <div className="text-xl md:text-2xl font-black italic uppercase text-black">{newSkill}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const TrendCard = ({ title, desc, icon: Icon, colorClass, rotate }) => (
+  <div className={`relative h-full ${rotate} hover:z-20 transition-all duration-300 hover:scale-105 hover:rotate-0`}>
+    <Tape rotation={Math.random() > 0.5 ? 'rotate-2' : '-rotate-2'} />
+    <div className={`h-full border-2 border-black bg-white p-6 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] flex flex-col`}>
+      <div className={`w-12 h-12 ${colorClass} border-2 border-black flex items-center justify-center mb-4 shadow-[4px_4px_0px_#000]`}>
+        <Icon size={24} className="text-black stroke-[3]" />
+      </div>
+      <h3 className="text-2xl font-black uppercase mb-3 leading-tight tracking-tight">{title}</h3>
+      <p className="text-sm font-mono font-medium leading-relaxed text-neutral-700 border-t-2 border-black pt-3 mt-auto">
+        {desc}
+      </p>
+    </div>
+  </div>
+);
+
+const RoleButton = ({ isActive, onClick, title, subtitle, icon: Icon, features, type }) => {
+  const isNew = type === 'new';
+  
+  return (
+    <button 
+      onClick={onClick}
+      className={`relative w-full text-left outline-none group perspective-1000 ${isActive ? 'z-10' : 'z-0'}`}
+    >
+      <div className={`
+        relative p-8 md:p-10 border-4 border-black transition-all duration-200 ease-linear
+        ${isActive 
+          ? isNew 
+            ? 'bg-green-400 translate-x-[-4px] translate-y-[-4px] shadow-[16px_16px_0px_0px_#000]' 
+            : 'bg-white translate-x-[-4px] translate-y-[-4px] shadow-[16px_16px_0px_0px_#000]'
+          : 'bg-neutral-200 hover:bg-neutral-100 hover:translate-x-[-2px] hover:translate-y-[-2px] hover:shadow-[8px_8px_0px_0px_#000]'
+        }
+      `}>
+        {/* Corner Decor */}
+        <div className="absolute top-2 right-2 w-4 h-4 border-t-2 border-r-2 border-black" />
+        <div className="absolute bottom-2 left-2 w-4 h-4 border-b-2 border-l-2 border-black" />
+
+        <div className="flex items-center justify-between mb-6 border-b-4 border-black pb-4">
+          <span className="font-mono text-sm font-bold uppercase tracking-widest bg-black text-white px-2 py-1">
+            {subtitle}
+          </span>
+          <Icon size={32} className="stroke-[3]" />
+        </div>
+
+        <h2 className="text-4xl md:text-5xl font-black mb-4 uppercase leading-[0.9] font-stretch transform -skew-x-6">
+          {title}
+        </h2>
+
+        <ul className="space-y-3 font-mono text-sm font-bold mt-8">
+          {features.map((feature, i) => (
+            <li key={i} className="flex items-start gap-3">
+              <span className={`min-w-[12px] h-[12px] mt-1 border-2 border-black ${isActive && isNew ? 'bg-white' : 'bg-black'}`} />
+              <span className="uppercase">{feature}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </button>
+  );
+};
+
+const App = () => {
+  const [activeRole, setActiveRole] = useState('new');
+
+  return (
+    <div className="min-h-screen bg-[#e8e6e1] text-black font-sans selection:bg-black selection:text-green-400 overflow-x-hidden">
+      <GlobalStyles />
+      
+      {/* Noise Overlay */}
+      <div className="fixed inset-0 bg-noise pointer-events-none z-50 opacity-40 mix-blend-multiply" />
+      
+      {/* Grid Overlay */}
+      <div className="fixed inset-0 pointer-events-none z-0 opacity-5" 
+           style={{backgroundImage: 'linear-gradient(#000 1px, transparent 1px), linear-gradient(90deg, #000 1px, transparent 1px)', backgroundSize: '40px 40px'}}>
+      </div>
+
+      {/* Header Section */}
+      <header className="relative z-10 pt-20 pb-16 px-6 overflow-hidden">
+        <div className="max-w-6xl mx-auto text-center relative">
+          
+          {/* Decor Elements */}
+          <div className="absolute top-0 left-10 md:left-40 hidden md:block animate-bounce duration-1000">
+             <Scissors size={48} className="stroke-[1]" />
+          </div>
+          <div className="absolute top-10 right-20 rotate-12 hidden md:block">
+            <div className="w-24 h-24 rounded-full bg-pink-500 border-2 border-black flex items-center justify-center font-black text-white animate-spin-slow">
+              2026
+            </div>
+          </div>
+
+          <div className="inline-block relative mb-6 transform -rotate-2">
+            <Tape />
+            <div className="px-6 py-2 bg-black text-white font-mono text-xl font-bold border-2 border-white shadow-[4px_4px_0px_rgba(0,0,0,0.2)]">
+              FORECAST REPORT
+            </div>
+          </div>
+          
+          <h1 className="text-7xl md:text-9xl font-black text-black mb-6 leading-[0.85] tracking-tighter uppercase font-stretch mix-blend-multiply relative">
+            Design <br/>
+            <span className="text-transparent stroke-text" style={{WebkitTextStroke: '2px black'}}>Evolution</span>
+          </h1>
+          
+          <div className="max-w-2xl mx-auto bg-white border-2 border-black p-4 transform rotate-1 shadow-[8px_8px_0px_#000]">
+            <p className="text-xl md:text-2xl font-bold uppercase leading-tight">
+              From <span className="line-through decoration-red-500 decoration-4">Pixel Makers</span> to <span className="bg-green-400 px-1">System Strategists</span>.
+            </p>
+          </div>
+        </div>
+      </header>
+
+      <main className="relative z-10 max-w-7xl mx-auto px-6 pb-32">
+        
+        {/* Comparison Interactive Section */}
+        <section className="mb-32">
+          <div className="grid lg:grid-cols-2 gap-8 lg:gap-12 px-4">
+            <div className="transform rotate-1 hover:rotate-0 transition-transform duration-300">
+              <RoleButton 
+                isActive={activeRole === 'old'}
+                onClick={() => setActiveRole('old')}
+                type="old"
+                title="The Maker"
+                subtitle="Legacy (Pre-2024)"
+                icon={MousePointer2}
+                features={[
+                  "Manual Execution",
+                  "Static Deliverables",
+                  "Hours Spent Masking",
+                  "Linear Production"
+                ]}
+              />
+            </div>
+
+            <div className="transform -rotate-1 hover:rotate-0 transition-transform duration-300">
+              <RoleButton 
+                isActive={activeRole === 'new'}
+                onClick={() => setActiveRole('new')}
+                type="new"
+                title="Strategist"
+                subtitle="Future (2026)"
+                icon={Zap}
+                features={[
+                  "AI Direction & Curation",
+                  "Dynamic Systems",
+                  "Real-Time Variations",
+                  "Strategic Value"
+                ]}
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* Deep Dive Skill Stack */}
+        <section className="mb-32">
+          <div className="grid lg:grid-cols-12 gap-12">
+            
+            {/* Left Column: Sticky Header */}
+            <div className="lg:col-span-4">
+              <div className="sticky top-12 bg-pink-500 border-2 border-black p-6 shadow-[8px_8px_0px_#000] rotate-2">
+                <Tape rotation="-rotate-1" />
+                <div className="flex items-center gap-3 text-black font-black mb-4 border-b-2 border-black pb-2">
+                  <TrendingUp size={28} />
+                  <span className="uppercase tracking-widest text-lg">Shift</span>
+                </div>
+                <h2 className="text-5xl font-black text-white mb-4 leading-[0.9] uppercase transform -skew-x-6">
+                  Power<br/>Stack
+                </h2>
+                <p className="font-mono text-sm font-bold leading-relaxed text-black/80">
+                  // WARNING: Traditional skills are deprecated. 
+                  <br/><br/>
+                  New protocol requires directing the machine, not being the machine.
+                </p>
+              </div>
+            </div>
+
+            {/* Right Column: Interactive Bars */}
+            <div className="lg:col-span-8 pt-8">
+              {[
+                { l: "Core", o: "Photoshop", n: "Model Training", i: Cpu },
+                { l: "Type", o: "Typesetting", n: "Kinetic Voice", i: Type },
+                { l: "Layout", o: "Grid Systems", n: "Auto-Rules", i: LayoutTemplate },
+                { l: "Law", o: "Brand PDF", n: "AI Guardrails", i: ShieldCheck },
+                { l: "Output", o: "Pitch Deck", n: "Immersive VR", i: Glasses }
+              ].map((item, idx) => (
+                <SkillRow 
+                  key={idx}
+                  index={idx}
+                  label={item.l}
+                  oldSkill={item.o} 
+                  newSkill={item.n}
+                  icon={item.i}
+                />
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Macro Trends Grid */}
+        <section>
+          <div className="bg-black text-white p-6 border-b-4 border-white mb-16 transform -skew-x-12 max-w-2xl">
+            <h2 className="text-4xl md:text-6xl font-black uppercase transform skew-x-12">Emerging <span className="text-green-400">Landscape</span></h2>
+          </div>
+
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-10 px-4">
+            <TrendCard 
+              title="Co-Pilot Systems"
+              desc="Software is a partner. Intent-based interfaces allow you to speak commands like 'make it aggressive' while legal guardrails auto-scan."
+              icon={Monitor}
+              colorClass="bg-blue-300"
+              rotate="rotate-2"
+            />
+            <TrendCard 
+              title="Spatial & Haptic"
+              desc="Design leaving the 2D screen. Creating interfaces for AR that handle depth and occlusion."
+              icon={Box}
+              colorClass="bg-purple-300"
+              rotate="-rotate-1"
+            />
+             <TrendCard 
+              title="Raw Imperfection"
+              desc="A backlash against polished AI art. Brands want scribbles, grain, and 'human' error."
+              icon={Palette}
+              colorClass="bg-pink-300"
+              rotate="rotate-3"
+            />
+             <TrendCard 
+              title="Neo-Deco Future"
+              desc="1920s Art Deco geometry meets 2020s cyber-aesthetics. Gold foil textures contrasting with neon."
+              icon={Sparkles}
+              colorClass="bg-yellow-300"
+              rotate="-rotate-2"
+            />
+             <TrendCard 
+              title="Eco Dark Mode"
+              desc="Sustainability first. 'Dark Mode by Default' designs to save energy and lower carbon footprints."
+              icon={Globe}
+              colorClass="bg-green-300"
+              rotate="rotate-1"
+            />
+             <TrendCard 
+              title="Intent UI"
+              desc="No more pixel pushing. You define the 'Why' and the 'What', and the system handles the 'How'."
+              icon={Layers}
+              colorClass="bg-cyan-300"
+              rotate="-rotate-3"
+            />
+          </div>
+        </section>
+
+      </main>
+
+      {/* Footer */}
+      <footer className="bg-black text-white py-24 border-t-8 border-green-400 relative overflow-hidden">
+        <div className="absolute inset-0 opacity-20" style={{backgroundImage: 'radial-gradient(circle, #fff 1px, transparent 1px)', backgroundSize: '20px 20px'}}></div>
+        <div className="max-w-4xl mx-auto px-6 text-center relative z-10">
+          <div className="inline-block border-2 border-white p-4 transform rotate-2 mb-8 bg-black">
+             <h3 className="text-3xl font-black uppercase">End of Report</h3>
+          </div>
+          <p className="font-mono text-neutral-400 text-sm">
+            Generated Visualization • Graphic Design 2026 • Brutalist Edition
+          </p>
+        </div>
+      </footer>
+    </div>
+  );
+};
+
+export default App;
